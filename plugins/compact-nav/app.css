@@ -54,16 +54,49 @@
   flex-shrink: 0;
 }
 
-.compact-nav-badge {
+.compact-nav-badge,
+.compact-nav-badge-dot {
+  --compact-nav-badge-bg: var(--primary);
+  --compact-nav-badge-fg: var(--primary-foreground);
   position: absolute;
+  pointer-events: none;
+  background: var(--compact-nav-badge-bg);
+  color: var(--compact-nav-badge-fg);
+  box-shadow: 0 0 0 2px var(--sidebar, var(--background));
+}
+
+.compact-nav-badge {
   top: -2px;
   right: -4px;
-  max-width: 2rem;
-  overflow: hidden;
-  font-size: 10px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 600;
   line-height: 14px;
+  text-align: center;
   white-space: nowrap;
-  pointer-events: none;
+}
+
+.compact-nav-badge-dot {
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+[data-tone="warning"].compact-nav-badge,
+[data-tone="warning"].compact-nav-badge-dot {
+  --compact-nav-badge-bg: var(--warning, #d97706);
+  --compact-nav-badge-fg: var(--warning-foreground, #fff);
+}
+
+[data-tone="critical"].compact-nav-badge,
+[data-tone="critical"].compact-nav-badge-dot {
+  --compact-nav-badge-bg: var(--destructive);
+  --compact-nav-badge-fg: var(--destructive-foreground, #fff);
 }
 
 .compact-nav-menu {

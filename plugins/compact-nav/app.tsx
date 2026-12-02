@@ -3,6 +3,7 @@ import {
   experimental_SidebarNavigationIcon as NavigationIcon,
   experimental_useSidebarNavigation,
   experimental_useSidebarNavigationSplit,
+  type ExperimentalBadge,
   type ExperimentalSidebarHeaderProps,
   type ExperimentalSidebarNavigationItem,
   type ExperimentalSidebarNavigationProps,
@@ -29,34 +30,47 @@ function setHeaderMounted(next: boolean) {
   for (const listener of headerListeners) listener();
 }
 
+/**
+ * A panel's experimental_useBadge value, drawn like bb's Rail draws it on an
+ * icon: the count (9+ above 9), or a dot for text-only badges. The label is
+ * already in the button's accessible name, so the mark itself is hidden.
+ */
+function Badge({ badge }: { badge: ExperimentalBadge }) {
+  const tone = badge.tone ?? "neutral";
+  if (badge.count) {
+    return (
+      <span className="compact-nav-badge" data-tone={tone} aria-hidden="true">
+        {badge.count > 9 ? "9+" : badge.count}
+      </span>
+    );
+  }
+  return <span className="compact-nav-badge-dot" data-tone={tone} aria-hidden="true" />;
+}
+
 function IconButton({ item }: { item: ExperimentalSidebarNavigationItem }) {
   const { activeItemId, actions } = experimental_useSidebarNavigation();
   const split = experimental_useSidebarNavigationSplit(item.id);
-  const Accessory = item.experimental_Accessory;
+  const label = item.badge ? `${item.label}, ${item.badge.label}` : item.label;
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger asChild>
         <button
           type="button"
           className="compact-nav-button"
-          title={item.shortcut ? `${item.label} (${item.shortcut.label})` : item.label}
-          aria-label={item.label}
+          title={item.shortcut ? `${label} (${item.shortcut.label})` : label}
+          aria-label={label}
           aria-current={item.id === activeItemId ? "page" : undefined}
           aria-keyshortcuts={item.shortcut?.ariaKeyShortcuts}
           disabled={item.isDisabled || item.isLoading}
           {...split.splitProps}
           onClick={(event) =>
             actions.activate(item.id, {
-              openInSplit: event.metaKey || event.ctrlKey,
+              target: event.metaKey || event.ctrlKey ? "split" : "current",
             })
           }
         >
           <NavigationIcon icon={item.icon} className="compact-nav-icon" />
-          {Accessory ? (
-            <span className="compact-nav-badge">
-              <Accessory />
-            </span>
-          ) : null}
+          {item.badge ? <Badge badge={item.badge} /> : null}
         </button>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
@@ -64,7 +78,7 @@ function IconButton({ item }: { item: ExperimentalSidebarNavigationItem }) {
           {split.isAvailable ? (
             <ContextMenu.Item
               className="compact-nav-menu-item"
-              onSelect={() => actions.activate(item.id, { openInSplit: true })}
+              onSelect={() => actions.activate(item.id, { target: "split" })}
             >
               Open in split
             </ContextMenu.Item>
@@ -109,7 +123,7 @@ function MoreMenu({
       key={item.id}
       className="compact-nav-menu-item"
       disabled={item.isDisabled || item.isLoading}
-      onSelect={() => actions.activate(item.id, { openInSplit: false })}
+      onSelect={() => actions.activate(item.id, { target: "current" })}
     >
       <NavigationIcon icon={item.icon} className="compact-nav-icon" />
       {item.label}
@@ -212,16 +226,12 @@ function CompactNavigation(_props: ExperimentalSidebarNavigationProps) {
 }
 
 export default definePluginApp((app) => {
-  app.slots.experimental_sidebarHeader({
-    id: "icons",
-    title: "Compact Nav",
-    description: "Navigation icons beside the sidebar toggle.",
-    component: CompactHeader,
-  });
   app.slots.experimental_sidebarNavigation({
     id: "icons",
     title: "Compact Nav",
     description: "Compact icons with bb's saved order, visibility, and customization.",
     component: CompactNavigation,
+    // icons beside the sidebar toggle; CompactNavigation stands down while this is mounted
+    headerComponent: CompactHeader,
   });
 });
